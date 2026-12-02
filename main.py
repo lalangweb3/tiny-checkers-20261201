@@ -94,7 +94,7 @@ def sr(B,W,K,s,d,a,b,pl,nc):
  mv=gen(B,W,K,s)
  if not mv:return -99990+pl
  if d<=0:return qs(B,W,K,s,a,b,nc)
- k=(B,W,K,s);e=TT.get(k);tp=None
+ k=(B,W,K,s,nc);e=TT.get(k);tp=None
  if e:
   tp=e[3]
   if e[0]>=d:
@@ -120,7 +120,7 @@ def rt(B,W,K,s,nc):
  if len(TT)>250000:TT.clear()
  for d in range(1,25):
   try:
-   e=TT.get((B,W,K,s));order(mv,s,e[3] if e else None)
+   e=TT.get((B,W,K,s,nc));order(mv,s,e[3] if e else None)
    a=-10**9;bb=None
    for ph,b2,w2,k2,sc in mv:
     v=-sr(b2,w2,k2,1-s,d-1,-10**9,-a,1,0 if sc>99 else nc+1)
