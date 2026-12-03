@@ -1,8 +1,8 @@
-import os,json,urllib.request as R
+import os,json as j,urllib.request as R
 U=os.environ.get('MAKEFUN_ENV_URL','').rstrip('/')
 def post(p,d):
- q=R.Request(U+p,data=json.dumps(d).encode(),headers={'Content-Type':'application/json'})
- return json.load(R.urlopen(q,timeout=30))
+ q=R.Request(U+p,data=j.dumps(d).encode(),headers={'Content-Type':'application/json'})
+ return j.load(R.urlopen(q,timeout=30))
 N=[];S=[]
 for i in range(32):
  r=i>>2;f=(i&3)*2+(r&1);S.append('abcdefgh'[f]+str(r+1));t=[]
@@ -20,7 +20,7 @@ def parse(s):
  return B,W,K
 def jp(B,W,K,s,i,ph,out,sc):
  E=W if s==0 else B;O=B|W;m=1<<i;f=0
- ds=range(4) if K&m else range(2) if s==0 else range(2,4)
+ ds=range(4) if K&m else range(2*s,2*s+2)
  for d in ds:
   j=N[i][d]
   if j>=0 and E>>j&1:
@@ -32,7 +32,7 @@ def jp(B,W,K,s,i,ph,out,sc):
     k2=K&~m&~e
     if K&m:k2|=n
     v=sc+(140 if K&e else 100)
-    if not K&m and (l>=28 if s==0 else l<4):out.append((ph+(l,),b2,w2,k2|n,v+50))
+    if not K&m and l>>2==7-7*s:out.append((ph+(l,),b2,w2,k2|n,v+50))
     else:jp(b2,w2,k2,s,l,ph+(l,),out,v)
  if not f and len(ph)>1:out.append((ph,B,W,K,sc))
 def cap(B,W,K,s):
@@ -46,7 +46,7 @@ def gen(B,W,K,s):
  P=B if s==0 else W;O=B|W;out=[];p=P
  while p:
   x=p&-p;p^=x;i=x.bit_length()-1;m=x
-  ds=range(4) if K&m else range(2) if s==0 else range(2,4)
+  ds=range(4) if K&m else range(2*s,2*s+2)
   for d in ds:
    j=N[i][d]
    if j>=0 and not O>>j&1:
@@ -54,7 +54,7 @@ def gen(B,W,K,s):
     if s==0:b2=B^m^n;w2=W
     else:b2=B;w2=W^m^n
     if K&m:k2=K^m^n;sc=0
-    elif j>=28 if s==0 else j<4:k2=K|n;sc=50
+    elif j>>2==7-7*s:k2=K|n;sc=50
     else:k2=K;sc=0
     out.append(((i,j),b2,w2,k2,sc))
  return out
@@ -67,17 +67,17 @@ def ev(B,W,K,s):
    if x&K:v+=g*140
    else:v+=g*(100+(r*4 if g>0 else (7-r)*4)+(3 if 2<=f<=5 else 0)+(2 if (g>0 and r==0) or (g<0 and r==7) else 0))
  return v+5 if s==0 else -v+5
-TT={};H={};ND=0;BD=20000
+TT={};H={};ND=0;BD=25000
 class A(Exception):pass
 def order(mv,s,tp):
  mv.sort(key=lambda m:-(m[4]+H.get((s,m[0][0],m[0][-1]),0)))
  if tp:
   for i,m in enumerate(mv):
    if m[0]==tp:mv.insert(0,mv.pop(i));break
-def qs(B,W,K,s,a,b,nc):
+def qs(B,W,K,s,a,b,nc,g=0):
  global ND;ND+=1
  if ND>BD:raise A
- g=gen(B,W,K,s)
+ if not g:g=gen(B,W,K,s)
  if not g:return -99990
  st=ev(B,W,K,s)+(0 if g[0][4]>99 else len(g))
  if st>=b:return b
@@ -93,7 +93,7 @@ def sr(B,W,K,s,d,a,b,pl,nc):
  if nc>=40:return max(0,ev(B,W,K,s))
  mv=gen(B,W,K,s)
  if not mv:return -99990+pl
- if d<=0:return qs(B,W,K,s,a,b,nc)
+ if d<=0:return qs(B,W,K,s,a,b,nc,mv)
  k=(B,W,K,s,nc);e=TT.get(k);tp=None
  if e:
   tp=e[3]
@@ -107,7 +107,7 @@ def sr(B,W,K,s,d,a,b,pl,nc):
   if v>bv:bv=v;bo=ph
   if v>a:a=v
   if a>=b:
-   H[(s,ph[0],ph[-1])]=H.get((s,ph[0],ph[-1]),0)+d*d
+   h=(s,ph[0],ph[-1]);H[h]=H.get(h,0)+d*d
    break
  TT[k]=(d,bv,0 if ao<bv<b else 1 if bv>=b else 2,bo)
  return bv
@@ -134,7 +134,7 @@ def main():
   if g.get('status')=='done':return
   while g.get('status')=='your_move':
    p=g['position'].split();B,W,K=parse(p[0])
-   s=(0 if p[1]=='b' else 1) if len(p)>1 else (0 if g.get('colour')=='b' else 1)
+   s=0 if(p[1]if len(p)>1 else g.get('colour'))=='b' else 1
    nc=int(p[2]) if len(p)>2 else 0
    lm=g.get('legal_moves') or []
    m=rt(B,W,K,s,nc)
