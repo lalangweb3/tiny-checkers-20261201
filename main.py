@@ -67,13 +67,14 @@ def ev(B,W,K,s):
    if x&K:v+=g*140
    else:v+=g*(100+(r*4 if g>0 else (7-r)*4)+(3 if 2<=f<=5 else 0)+(2 if (g>0 and r==0) or (g<0 and r==7) else 0))
  return v+5 if s==0 else -v+5
-TT={};H={};ND=0;BD=25000
+TT={};H={};KL=[0,0];ND=0;BD=25000
 class A(Exception):pass
 def order(mv,s,tp):
  mv.sort(key=lambda m:-(m[4]+H.get((s,m[0][0],m[0][-1]),0)))
- if tp:
-  for i,m in enumerate(mv):
-   if m[0]==tp:mv.insert(0,mv.pop(i));break
+ for t in(KL[s],tp):
+  if t:
+   for i,m in enumerate(mv):
+    if m[0]==t:mv.insert(0,mv.pop(i));break
 def qs(B,W,K,s,a,b,nc,g=0):
  global ND;ND+=1
  if ND>BD:raise A
@@ -107,7 +108,7 @@ def sr(B,W,K,s,d,a,b,pl,nc):
   if v>bv:bv=v;bo=ph
   if v>a:a=v
   if a>=b:
-   h=(s,ph[0],ph[-1]);H[h]=H.get(h,0)+d*d
+   h=(s,ph[0],ph[-1]);H[h]=H.get(h,0)+d*d;KL[s]=ph
    break
  TT[k]=(d,bv,0 if ao<bv<b else 1 if bv>=b else 2,bo)
  return bv
